@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Match Center</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; display: flex; justify-content: center; padding: 20px; }
+    .container { width: 100%; max-width: 480px; }
+    .card { background: #1e293b; border-radius: 16px; padding: 24px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.4); margin-bottom: 20px; }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; background: #ef4444; color: white; margin-bottom: 12px; }
+    .teams { display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; font-weight: 600; margin-bottom: 10px; }
+    .score { font-size: 3.5rem; font-weight: 800; color: #38bdf8; margin: 10px 0; }
+    .btn { background: #22c55e; color: #022c22; font-weight: 700; border: none; padding: 12px 20px; border-radius: 10px; width: 100%; cursor: pointer; font-size: 1rem; margin-top: 15px; }
+    .btn:hover { background: #16a34a; }
+    .feed { text-align: left; }
+    .feed h3 { font-size: 1rem; color: #94a3b8; margin-bottom: 12px; }
+    .event { background: #334155; padding: 12px; border-radius: 8px; margin-bottom: 8px; font-size: 0.95rem; border-left: 4px solid #eab308; animation: slideIn 0.3s ease-out; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="badge">Live Match</div>
+      <div class="teams">
+        <span id="home-team">Home Team</span>
+        <span>vs</span>
+        <span id="away-team">Away Team</span>
+      </div>
+      <div class="score" id="score">0 - 0</div>
+      <button class="btn" id="push-btn" onclick="subscribePush()">🔔 Enable Instant Phone Alerts</button>
+      <p id="status" style="font-size: 0.8rem; color: #64748b; margin-top: 10px;">Connecting to feed...</p>
+    </div>
+
+    <div class="feed">
+      <h3>Match Commentary</h3>
+      <div id="events"></div>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+    const scoreEl = document.getElementById('score');
+    const eventsEl = document.getElementById('events');
+    const statusEl = document.getElementById('status');
+
+    socket.on('connect', () => {
+      statusEl.innerText = '🟢 Connected to Live Data Feed';
+      statusEl.style.color = '#4ade80';
+    });
+
+    socket.on('disconnect', () => {
+      statusEl.innerText = '🔴 Reconnecting...';
+      statusEl.style.color = '#f87171';
+    });
+
+    socket.on('match_event', (data) => {
+      scoreEl.innerText = data.score;
+      const el = document.createElement('div');
+      el.className = 'event';
+      el.innerHTML = `⚽ <strong>${data.minute}' GOAL!</strong> ${data.team} (${data.scorer})`;
+      eventsEl.prepend(el);
+    });
+
+    async function subscribePush() {
+      if ('serviceWorker' in navigator && 'PushManager' in window) {
+        const reg = await navigator.serviceWorker.register('/sw.js');
+        const permission = await Notification.requestPermission();
+        if (permission === 'granted') {
+          document.getElementById('push-btn').innerText = '✅ Phone Alerts Active';
+        }
+      }
+    }
+  </script>
+</body>
+</html>
